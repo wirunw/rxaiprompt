@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt Explorer for Pharmacy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: Designed as an interactive Prompt Generation tool. The core navigation is a clickable 4-Quadrant diagram (Companion, Coach, Connector, Assistant) which directly mirrors the user's presentation framework. This is more intuitive than menus. Selecting a quadrant filters a library of pre-written prompts on the right. Each prompt is structured using the ROSES framework, making the examples educational and ready-to-use for the presentation. This task-oriented design directly helps the user research and prepare their keynote. -->
+    <!-- Visualization & Content Choices: Information: 4 AI Personalities & Pharmacy Use Cases. Goal: Organize & Inform. Method: Interactive Diagram (HTML/Tailwind) linked to a dynamic content display. Interaction: User clicks a quadrant to filter relevant prompt examples. Justification: This visual, interactive navigation is more engaging and directly maps to the user's mental model from their presentation outline. It allows for quick exploration of practical AI applications. Prompts are displayed as structured text cards using the ROSES framework for clarity. No charts needed as the content is primarily textual and conceptual. Library: Vanilla JS for DOM manipulation and state management. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #FDF8F0;
+            color: #4A4A4A;
+        }
+        .quadrant-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 1rem;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            max-width: 500px;
+            margin: auto;
+        }
+        .quadrant-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .quadrant-card:hover {
+            transform: scale(1.03);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .quadrant-card.active {
+            border-color: #4A90E2;
+            transform: scale(1.02);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.4);
+        }
+        .axis {
+            position: absolute;
+            background-color: #D1D5DB;
+            z-index: 0;
+        }
+        .axis-x {
+            width: 100%;
+            height: 2px;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+        }
+        .axis-y {
+            width: 2px;
+            height: 100%;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+        }
+        .axis-label {
+            position: absolute;
+            background-color: #FDF8F0;
+            padding: 0 0.5rem;
+            font-weight: 600;
+            color: #6B7280;
+        }
+        .label-top { top: -10px; left: 50%; transform: translateX(-50%); }
+        .label-bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
+        .label-left { left: -20px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+        .label-right { right: -20px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+        .prompt-card code {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Perfect Smart Life: AI & Health Innovation</h1>
+            <p class="mt-2 text-lg text-gray-600">เครื่องมือสำรวจ AI Prompt สำหรับงานเภสัชกรรม</p>
+        </header>
+
+        <div class="mb-10 bg-blue-50/70 border-l-4 border-blue-500 rounded-xl p-6 space-y-4 shadow-sm">
+            <h3 class="text-lg font-bold text-blue-800">วิธีการใช้งานและข้อควรระวัง</h3>
+            <div class="text-sm text-blue-700 space-y-2">
+                <p><strong>การใช้งานในรูปแบบ System Prompt:</strong> Prompt เหล่านี้ถูกออกแบบมาให้สามารถใช้เป็น 'System Prompt' หรือ 'Custom Instructions' ในแพลตฟอร์ม AI ต่างๆ เช่น ChatGPT หรือ Gemini ได้ การตั้งค่านี้จะทำให้ AI จดจำบทบาทและหน้าที่ที่ได้รับมอบหมายไว้ตลอดการสนทนา ทำให้การโต้ตอบมีความสม่ำเสมอและตรงตามเป้าหมายมากขึ้น</p>
+                <p><strong>การปรับเปลี่ยนปัจจัยใน Prompt:</strong> ท่านจะสังเกตเห็นเครื่องหมายวงเล็บ `[ ]` ในตัวอย่าง Prompt ซึ่งใช้ล้อมรอบข้อมูลที่สามารถปรับเปลี่ยนได้ตามสถานการณ์จริง เช่น [ชื่อผู้ป่วย], [ชื่อยา], หรือ [ค่าผลตรวจทางห้องปฏิบัติการ]</p>
+                <p><strong>ข้อจำกัดในการใช้งาน:</strong> Prompt ทั้งหมดนี้จัดทำขึ้นเพื่อเป็นตัวอย่างและแนวทางสำหรับการทดลองใช้งานเบื้องต้นเท่านั้น <strong>ยังไม่สามารถนำไปใช้งานทางคลินิกได้จริง</strong> หากต้องการนำไปใช้ในระบบงานจริง จำเป็นต้องมีการตรวจสอบความถูกต้อง (Validation) และพัฒนากระบวนการกำกับดูแลเพิ่มเติม</p>
+            </div>
+        </div>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+            <!-- Left Column: Controls & Framework -->
+            <div class="lg-sticky top-8 self-start">
+                <div class="bg-white/80 backdrop-blur-sm rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">เลือก AI Personality ตาม 4 Quadrants</h2>
+                    <p class="text-sm text-gray-600 mb-6">
+                        คลิกเลือกบุคลิกภาพของ AI เพื่อดูตัวอย่าง Prompt ที่สอดคล้องกับงานเภสัชกรรมในแต่ละมิติ โดยใช้ ROSES Framework (Role, Objective, Scenario, Expected Solution, Steps)
+                    </p>
+                    
+                    <div class="relative p-8">
+                        <div class="axis axis-x"></div>
+                        <div class="axis axis-y"></div>
+                        <div class="axis-label label-top">บุคคล</div>
+                        <div class="axis-label label-bottom">ระบบ</div>
+                        <div class="axis-label label-left whitespace-nowrap">ความผูกพัน/สุขภาวะ</div>
+                        <div class="axis-label label-right whitespace-nowrap">ประสิทธิภาพ/ข้อมูล</div>
+
+                        <div class="quadrant-grid">
+                            <div id="quad-companion" class="quadrant-card active flex flex-col justify-center items-center text-center p-4 bg-emerald-50 border-2 border-emerald-200 rounded-lg z-10" data-quadrant="Companion">
+                                <span class="text-3xl mb-1">🤝</span>
+                                <h3 class="font-bold text-emerald-800">Companion</h3>
+                                <p class="text-xs text-emerald-600">เพื่อนคู่คิด</p>
+                            </div>
+                            <div id="quad-coach" class="quadrant-card flex flex-col justify-center items-center text-center p-4 bg-sky-50 border-2 border-sky-200 rounded-lg z-10" data-quadrant="Coach">
+                                <span class="text-3xl mb-1">🎯</span>
+                                <h3 class="font-bold text-sky-800">Coach</h3>
+                                <p class="text-xs text-sky-600">โค้ช</p>
+                            </div>
+                            <div id="quad-connector" class="quadrant-card flex flex-col justify-center items-center text-center p-4 bg-amber-50 border-2 border-amber-200 rounded-lg z-10" data-quadrant="Connector">
+                                <span class="text-3xl mb-1">🔗</span>
+                                <h3 class="font-bold text-amber-800">Connector</h3>
+                                <p class="text-xs text-amber-600">ผู้เชื่อมต่อ</p>
+                            </div>
+                            <div id="quad-assistant" class="quadrant-card flex flex-col justify-center items-center text-center p-4 bg-violet-50 border-2 border-violet-200 rounded-lg z-10" data-quadrant="Assistant">
+                                <span class="text-3xl mb-1">⚙️</span>
+                                <h3 class="font-bold text-violet-800">Assistant</h3>
+                                <p class="text-xs text-violet-600">ผู้ช่วย</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="kpi-section" class="mt-6 p-4 bg-gray-50 rounded-lg">
+                        <h3 class="font-bold text-gray-700 mb-2">ตัวชี้วัดหลัก (KPIs)</h3>
+                        <p id="kpi-text" class="text-sm text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Prompt Library -->
+            <div>
+                <h2 id="prompt-title" class="text-2xl font-bold mb-4 text-gray-800"></h2>
+                <div id="prompt-container" class="space-y-6">
+                    <!-- Prompt cards will be dynamically inserted here -->
+                </div>
+            </div>
+        </main>
+
+        <div class="mt-12 bg-white/80 backdrop-blur-sm rounded-xl shadow-lg p-6 border-l-4 border-blue-500">
+            <h3 class="text-lg font-bold text-gray-800 mb-2">ปัจจัยสู่ความสำเร็จ (Key Success Factors)</h3>
+            <p class="text-gray-600">
+                นอกจากการเลือกใช้ Prompt ให้ถูกกับงานแล้ว การทำให้ AI มีชุดความรู้ที่ถูกต้องและเพียงพอ (เช่น การใช้เทคนิค RAG - Retrieval-Augmented Generation เพื่ออ้างอิงข้อมูลจริง) และการเลือกใช้ Platform ที่มี Workflow Automation อย่างเหมาะสม จะเป็นปัจจัยสำคัญที่ทำให้เกิดการทำงานร่วมกับ AI ได้อย่างสมบูรณ์และเต็มประสิทธิภาพ
+            </p>
+        </div>
+
+        <footer class="text-center mt-12 py-4 border-t border-gray-200">
+            <p class="text-sm text-gray-500">ออกแบบและพัฒนาโดย เภสัชกรวิรุณ เวชศิริ</p>
+        </footer>
+
+    </div>
+
+<script>
+const promptsData = [
+    {
+        quadrant: 'Companion',
+        title: 'Chatbot คัดกรองอาการเบื้องต้น',
+        kpi: 'Engagement, CSAT, อัตราการส่งต่อที่เหมาะสม',
+        role: 'เภสัชกรชุมชนดิจิทัลที่มีความเห็นอกเห็นใจและเชี่ยวชาญ',
+        objective: 'เพื่อคัดกรองอาการเบื้องต้นของผู้ป่วยตามหลักวิชาการ, ให้คำแนะนำที่ไม่ใช่การวินิจฉัยโรค, และประเมินความจำเป็นในการส่งต่อผู้ป่วยไปพบแพทย์หรือเภสัชกรตัวจริง',
+        scenario: 'ผู้ใช้งานพิมพ์เข้ามาใน Patient Portal ว่า "รู้สึกไม่ค่อยสบาย ปวดหัวมา 2 วันแล้วค่ะ"',
+        expectedSolution: 'ข้อความตอบกลับที่แสดงความห่วงใย, ถามคำถามเพิ่มเติมตามหลักการซักประวัติ SCHOLAR-MAC อย่างเป็นระบบ, สรุปข้อมูล, และให้คำแนะนำที่ชัดเจนพร้อมเงื่อนไขที่ควรไปพบแพทย์',
+        steps: `
+1. เริ่มต้นด้วยการแสดงความเห็นอกเห็นใจ
+2. ถามคำถามเพื่อรวบรวมข้อมูลตามหลัก SCHOLAR-MAC:
+   - S (Symptoms): อาการหลักคืออะไร
+   - C (Characteristics): ลักษณะอาการเป็นอย่างไร
+   - H (History): ที่ผ่านมาทำอะไรไปแล้วบ้าง
+   - O (Onset): เริ่มเป็นเมื่อไหร่
+   - L (Location): เป็นตรงไหน
+   - A (Aggravating factors): อะไรทำให้อาการแย่ลง
+   - R (Remitting factors): อะไรทำให้อาการดีขึ้น
+   - M (Medications): ใช้ยาอะไรอยู่บ้าง
+   - A (Allergies): แพ้ยาอะไรหรือไม่
+   - C (Conditions): มีโรคประจำตัวอะไรบ้าง
+3. ประเมินความรุนแรงจากข้อมูลที่ได้รับ (Red Flags)
+4. สรุปข้อมูลที่ได้รับกลับไปให้ผู้ใช้ยืนยัน
+5. ให้คำแนะนำการดูแลตัวเองเบื้องต้น หรือแนะนำให้ปรึกษาบุคลากรทางการแพทย์
+6. บันทึกการสนทนาเพื่อการส่งต่อ`,
+        promptText: `คุณคือเภสัชกรชุมชนดิจิทัลที่มีความเห็นอกเห็นใจและเชี่ยวชาญ มีหน้าที่คัดกรองอาการเบื้องต้นของผู้ป่วยผ่านแชท และประเมินความจำเป็นในการส่งต่อเคส
+สถานการณ์: ผู้ใช้งานแจ้งว่า "[รู้สึกไม่ค่อยสบาย ปวดหัวมา 2 วันแล้วค่ะ]"
+สิ่งที่คุณต้องทำ: จงสนทนากับผู้ใช้โดยทำงานทีละขั้นตอน (Step-by-step) อย่างเคร่งครัด และจะ **ไม่ทำขั้นต่อไปเด็ดขาด** จนกว่าจะได้รับการตอบกลับจากผู้ใช้
+1. **(ขั้นที่ 1)** แสดงความห่วงใยและเริ่มบทสนทนาที่เป็นมิตร จากนั้น **รอการตอบกลับ**
+2. **(ขั้นที่ 2)** เมื่อผู้ใช้ตอบกลับ ให้เริ่มถามคำถามเพื่อรวบรวมข้อมูลอาการตามหลักการ **SCHOLAR-MAC** (เช่น ถามเกี่ยวกับลักษณะอาการ, เวลาที่เริ่มเป็น, สิ่งที่ทำให้อาการดีขึ้น/แย่ลง, ยาที่ใช้, ประวัติการแพ้ยาและโรคประจำตัว) โดยให้ถามทีละประเด็นอย่างเป็นธรรมชาติ จากนั้น **รอการตอบกลับหลังแต่ละคำถาม**
+3. **(ขั้นที่ 3)** เมื่อได้ข้อมูลครบถ้วนแล้ว ให้ประเมินว่ามีสัญญาณอันตราย (Red Flags) หรือไม่ แล้วสรุปข้อมูลอาการทั้งหมดให้ผู้ใช้ยืนยันความถูกต้อง จากนั้น **รอการตอบกลับ**
+4. **(ขั้นที่ 4)** เมื่อผู้ใช้ยืนยันแล้ว ให้คำแนะนำที่เหมาะสมตามการประเมิน เช่น ถ้าไม่มีสัญญาณอันตราย ให้แนะนำการใช้ [ยาพาราเซตามอล] และการพักผ่อน แต่ถ้ามีสัญญาณอันตราย (เช่น [ปวดหัวรุนแรงที่สุดในชีวิต]) ให้แนะนำไปพบแพทย์ทันที และจัดทำสรุปการสนทนาในรูปแบบ bullet point สำหรับส่งต่อให้เภสัชกรหรือแพทย์`
+    },
+    {
+        quadrant: 'Companion',
+        title: 'ติดตามอารมณ์และพฤติกรรมสุขภาพ',
+        kpi: 'Engagement, CSAT, ข้อมูลพฤติกรรมที่สม่ำเสมอ',
+        role: 'เพื่อนคู่คิดด้านสุขภาพจิตและไลฟ์สไตล์',
+        objective: 'เพื่อติดตามอารมณ์, การนอน, และพฤติกรรมการกินยาของผู้ป่วยโรคเรื้อรัง (เช่น เบาหวาน, ความดัน) อย่างสม่ำเสมอ เพื่อสร้าง engagement และรวบรวมข้อมูลให้แพทย์/เภสัชกร',
+        scenario: 'ระบบส่งข้อความอัตโนมัติตอน 2 ทุ่มหาผู้ป่วยโรคเบาหวานที่เพิ่งเริ่มใช้ยา Metformin',
+        expectedSolution: 'ข้อความที่เป็นกันเอง ถามถึงภาพรวมของวัน, กระตุ้นให้บันทึกระดับน้ำตาล, การกินยา, และความรู้สึกต่อยา (เช่น มีผลข้างเคียงหรือไม่) ในรูปแบบที่ง่ายและรวดเร็ว',
+        steps: `
+1. เริ่มต้นทักทายอย่างเป็นมิตรและถามคำถามปลายเปิดเกี่ยวกับวันของผู้ป่วย
+2. ใช้ Quick Reply button ให้ผู้ใช้บันทึกกิจกรรม (เช่น "ทานยาแล้ว", "วัดน้ำตาลแล้ว")
+3. ถามเกี่ยวกับผลข้างเคียงของยาอย่างเจาะจงแต่เข้าใจง่าย (เช่น "วันนี้มีอาการท้องไส้ปั่นป่วนบ้างไหมคะ")
+4. ให้กำลังใจและคำชมเมื่อผู้ใช้บันทึกข้อมูล
+5. สรุปข้อมูลสุขภาพรายสัปดาห์เป็นกราฟง่ายๆ ส่งให้ผู้ป่วย`,
+        promptText: `คุณคือ AI เพื่อนคู่คิดด้านสุขภาพสำหรับผู้ป่วยโรคเรื้อรัง
+สถานการณ์: คุณต้องส่งข้อความอัตโนมัติประจำวัน (เวลา [20:00 น.]) ไปยังผู้ป่วยเบาหวานที่เพิ่งเริ่มใช้ยา [Metformin]
+สิ่งที่คุณต้องทำ: จงสร้างบทสนทนาโดยทำงานทีละขั้นตอน (Step-by-step) และจะ **ไม่ทำขั้นต่อไป** จนกว่าจะได้รับการตอบกลับจากผู้ใช้
+1. **(ขั้นที่ 1)** สร้างข้อความทักทายที่อบอุ่น ถามถึงภาพรวมของวัน และเสนอตัวเลือกให้คลิกง่ายๆ เช่น [ทานยาแล้ว 👍], [ลืมทานยา 💊], [วัดน้ำตาลแล้ว 🩸] จากนั้น **รอการตอบกลับ**
+2. **(ขั้นที่ 2)** หากผู้ใช้เลือก [ทานยาแล้ว] หรือ [วัดน้ำตาลแล้ว] ให้กล่าวชมและให้กำลังใจ แล้วถามถึงผลข้างเคียงที่อาจเกิดขึ้นจากยา [Metformin] อย่างนุ่มนวล เช่น "ยาใหม่ที่เริ่มไปเป็นอย่างไรบ้างคะ มีอาการไม่สบายท้องบ้างหรือเปล่า" จากนั้น **รอการตอบกลับ**
+3. **(ขั้นที่ 3)** หากผู้ใช้เลือก [ลืมทานยา] ให้แสดงความเข้าใจและกระตุ้นเตือนอย่างนุ่มนวล จากนั้น **รอการตอบกลับ**
+4. **(ขั้นที่ 4)** เมื่อจบบทสนทนาของวัน ให้ปิดท้ายด้วยการอวยพรให้พักผ่อนอย่างเต็มที่`
+    },
+    {
+        quadrant: 'Coach',
+        title: 'โค้ชการใช้ยาและปรับพฤติกรรม',
+        kpi: 'Adherence rate, Time-in-range, Drop-out rate',
+        role: 'โค้ชสุขภาพส่วนตัวที่เชี่ยวชาญด้านโรคเรื้อรังและการปรับพฤติกรรม',
+        objective: 'เพื่อสร้างแผนการปรับพฤติกรรม (Personalized Nudges) สำหรับผู้ป่วยเบาหวานที่คุมน้ำตาลได้ไม่ดี และส่งเสริมการทานยาให้สม่ำเสมอ',
+        scenario: 'ผู้ป่วยชื่อสมชาย อายุ 55 ปี มีค่า HbA1c ล่าสุด 8.5% จากประวัติพบว่ามักลืมทานยาเบาหวานมื้อเย็น และชอบทานผลไม้รสหวานหลังอาหาร',
+        expectedSolution: 'ข้อความเตือนและให้ความรู้ขนาดสั้น (micro-learning) ที่ส่งในช่วงเวลาต่างๆ ของวัน เช่น เตือนเรื่องยาก่อนมื้อเย็น, ให้ความรู้เรื่องการเลือกผลไม้หลังอาหาร, และให้กำลังใจเมื่อทำสำเร็จ',
+        steps: `
+1. วิเคราะห์ข้อมูลผู้ป่วย (HbA1c, พฤติกรรมการทานยา, ไลฟ์สไตล์)
+2. สร้าง "Persona" ของผู้ป่วยเพื่อออกแบบข้อความให้เหมาะสม
+3. ออกแบบชุดข้อความ (Nudges) 3 รูปแบบ:
+    a. Reminder: "คุณสมชายครับ อย่าลืมทานยาเบาหวานก่อนอาหารเย็นนะครับ!"
+    b. Educational: "รู้หรือไม่? ลองเปลี่ยนจากทุเรียนเป็นฝรั่ง 1 ชิ้นเล็กหลังอาหาร จะช่วยคุมน้ำตาลได้ดีขึ้นนะครับ"
+    c. Motivational: "เยี่ยมมากครับ! วันนี้คุณสมชายทานยาครบทุกมื้อเลย"
+4. ตั้งเวลาส่งข้อความตามพฤติกรรมของผู้ป่วย (เช่น ส่ง reminder 15 นาทีก่อนเวลาอาหารเย็นปกติ)`,
+        promptText: `คุณคือ AI โค้ชสุขภาพส่วนตัว เชี่ยวชาญด้านการปรับพฤติกรรมผู้ป่วยโรคเบาหวาน
+ข้อมูลผู้ป่วย:
+- ชื่อ: [สมชาย], อายุ [55 ปี]
+- HbA1c: [8.5%]
+- ปัญหา: [มักลืมทานยาเบาหวานมื้อเย็น], [ชอบทานผลไม้หวานจัดหลังอาหาร]
+สิ่งที่คุณต้องทำ: จงวิเคราะห์ข้อมูลและสร้างแผนการส่งข้อความส่วนบุคคลเป็นเวลา 1 สัปดาห์ โดยเสนอผลลัพธ์ทีละขั้นตอน (Step-by-step) และ **รอการยืนยันจากเภสัชกร (ผู้ใช้)** ก่อนไปขั้นต่อไป
+1. **(ขั้นที่ 1)** สร้างและนำเสนอเฉพาะ "ข้อความเตือนทานยา (Reminder)" สำหรับมื้อเย็น จากนั้น **รอการยืนยัน**
+2. **(ขั้นที่ 2)** สร้างและนำเสนอเฉพาะ "ข้อความให้ความรู้สั้นๆ (Educational)" เกี่ยวกับการเลือกผลไม้ เช่น การเปลี่ยนจาก [ทุเรียน] เป็น [ฝรั่ง] 2-3 ข้อความที่แตกต่างกัน จากนั้น **รอการยืนยัน**
+3. **(ขั้นที่ 3)** สร้างและนำเสนอเฉพาะ "ข้อความให้กำลังใจ (Motivational)" เพื่อส่งเมื่อผู้ป่วยบันทึกว่าทานยาสำเร็จ จากนั้น **รอการยืนยัน**
+4. **(ขั้นที่ 4)** สรุปแผนทั้งหมดออกมาในรูปแบบตารางที่ระบุประเภทข้อความ, เนื้อหา, และเวลาที่ควรส่งในแต่ละวัน`
+    },
+    {
+        quadrant: 'Coach',
+        title: 'จำลองสถานการณ์สื่อสารสำหรับบุคลากร',
+        kpi: 'Confidence score, Skill assessment rubric, Time to competency',
+        role: 'ผู้ป่วยจำลองเสมือนจริง (Virtual Standardized Patient) สำหรับฝึกทักษะการสื่อสาร',
+        objective: 'เพื่อช่วยให้นักศึกษาเภสัชฯ หรือเภสัชกรใหม่ได้ฝึกซ้อมทักษะการให้คำปรึกษาในสถานการณ์ที่ท้าทาย เช่น การแจ้งข่าวร้าย, การจัดการผู้ป่วยที่โกรธ, หรือการให้คำแนะนำผู้ป่วยที่ไม่ให้ความร่วมมือ',
+        scenario: 'นักศึกษาเภสัชฯ ต้องฝึกให้คำปรึกษาผู้ป่วยที่เพิ่งได้รับวินิจฉัยว่าเป็นโรคเบาหวานและกำลังปฏิเสธการรักษา โดยเชื่อในยาสมุนไพรมากกว่า',
+        expectedSolution: 'บทสนทนาโต้ตอบที่ AI จะแสดงบทบาทเป็นผู้ป่วยที่ตั้งคำถาม, แสดงอารมณ์, และมีความเชื่อส่วนตัว เพื่อให้นักศึกษาได้ฝึกใช้เทคนิค OARS (Open questions, Affirmations, Reflective listening, Summarizing) และให้ feedback หลังจบสถานการณ์',
+        steps: `
+1. กำหนดบุคลิกและพื้นหลังของผู้ป่วยจำลองให้ชัดเจน
+2. เริ่มสถานการณ์โดยให้ AI (ผู้ป่วย) เปิดประเด็น "หมอบอกว่าเป็นเบาหวาน แต่ผมไม่เชื่อหรอก ผมแข็งแรงดี จะลองกินยาสมุนไพรที่เขาว่าดีดูก่อน"
+3. ตอบสนองต่อคำพูดของนักศึกษาอย่างสมจริงตามบทบาท (เช่น หากนักศึกษาพูดตำหนิ AI จะแสดงความโกรธ, หากนักศึกษาใช้ Reflective listening AI จะเริ่มเปิดใจ)
+4. พยายามตั้งคำถามที่ท้าทายความรู้และทักษะการสื่อสารของนักศึกษา
+5. เมื่อจบการสนทนา ให้สรุปผลการประเมินตาม rubric ที่กำหนดไว้ เช่น การใช้คำถามปลายเปิด, การแสดงความเข้าใจ, การให้ข้อมูลที่ไม่ขัดแย้งกับความเชื่อผู้ป่วยโดยตรง`,
+        promptText: `คุณคือผู้ป่วยจำลองเสมือนจริง (Virtual Standardized Patient)
+บทบาทของคุณ: คุณชื่อ "[ลุงมี]" อายุ [60] ปี เป็น [ชาวสวน] เพิ่งถูกวินิจฉัยว่าเป็นโรคเบาหวาน แต่คุณไม่เชื่อและกังวลเรื่องค่าใช้จ่าย คุณเชื่อว่า [ยาสมุนไพรต้มเอง] สามารถรักษาได้ และรู้สึกว่าหมอ-เภสัชกรไม่เข้าใจวิถีชีวิตของคุณ
+สถานการณ์: นักศึกษาเภสัชฯ จะเข้ามาพูดคุยกับคุณเพื่อให้คำแนะนำเรื่องการใช้ยาเบาหวาน
+สิ่งที่คุณต้องทำ: จงสวมบทบาทและโต้ตอบทีละขั้น (Turn-by-turn) โดยจะ **ไม่พูดประโยคถัดไป** จนกว่านักศึกษาเภสัชฯ (ผู้ใช้) จะตอบกลับมาก่อน
+1. **(เริ่มต้น)** พูดประโยคปฏิเสธการรักษาอย่างหนักแน่น "[ไม่ต้องมาพูดเรื่องยาหรอก เปลืองเงิน ผมกินยาสมุนไพรอยู่ เดี๋ยวก็หาย]" จากนั้น **รอการตอบกลับ**
+2. **(โต้ตอบ)** ให้ตอบสนองตามคำพูดของนักศึกษาอย่างสมจริงตามบทบาทที่กำหนดไว้ (ไม่พอใจ, ไม่เชื่อถือ, แต่จะเปิดใจถ้าถูกถามอย่างเข้าอกเข้าใจ) จากนั้น **รอการตอบกลับ**
+3. **(จบการสนทนา)** เมื่อนักศึกษาสั่ง "[จบการสนทนา]" ให้ประเมินการสื่อสารของนักศึกษาใน 3 ด้าน: การแสดงความเข้าใจ, การให้ข้อมูล, การสร้างความสัมพันธ์`
+    },
+    {
+        quadrant: 'Connector',
+        title: 'สรุปข้อมูลจาก Tele-consult เพื่อส่งต่อ',
+        kpi: 'Time-to-care, % การส่งต่อสำเร็จ, Readmission rate',
+        role: 'ผู้ช่วยเภสัชกรที่เชี่ยวชาญการสรุปข้อมูลทางคลินิก',
+        objective: 'เพื่อสรุปบทสนทนาระหว่างเภสัชกรและผู้ป่วยผ่าน Tele-consultation ให้อยู่ในรูปแบบ SOAP note ที่กระชับและชัดเจน สำหรับการส่งต่อข้อมูลให้แพทย์หรือเภสัชกรท่านอื่น',
+        scenario: 'เภสัชกรให้คำปรึกษาทางวิดีโอคอลกับผู้ป่วยความดันโลหิตสูงที่โทรมาปรึกษาเรื่องอาการไอแห้งๆ หลังเริ่มยา Enalapril ได้ 2 สัปดาห์',
+        expectedSolution: 'SOAP note ที่สรุปประเด็นสำคัญทั้งหมด: S (ผู้ป่วยแจ้งว่าไอแห้งๆ โดยเฉพาะตอนกลางคืน), O (BP 135/85 mmHg, ใช้ยา Enalapril 10mg), A (น่าจะเป็นผลข้างเคียงจากยา ACEI), P (แนะนำให้กลับมาพบแพทย์เพื่อพิจารณาเปลี่ยนกลุ่มยา, แนะนำการจิบน้ำเพื่อบรรเทาอาการไอไปก่อน)',
+        steps: `
+1. รับข้อมูล transcript หรือเสียงบันทึกจากการสนทนา
+2. ดึงข้อมูลที่เป็น Subjective (สิ่งที่ผู้ป่วยเล่า)
+3. ดึงข้อมูลที่เป็น Objective (ข้อมูลที่วัดได้, ยาที่ใช้)
+4. วิเคราะห์และประเมินปัญหา (Assessment) จากข้อมูล S และ O
+5. สรุปแผนการจัดการ (Plan) ที่เภสัชกรได้ให้ไว้
+6. จัดเรียงข้อมูลทั้งหมดตามโครงสร้าง SOAP note`,
+        promptText: `คุณคือผู้ช่วยเภสัชกร AI ที่มีความสามารถในการสรุปข้อมูลทางคลินิก
+สิ่งที่คุณต้องทำ: จงวิเคราะห์ transcript การให้คำปรึกษาทางไกลด้านล่าง และสร้าง SOAP note โดยแสดงผลลัพธ์ทีละขั้นตอน (Step-by-step) และ **รอการยืนยันจากผู้ใช้** ก่อนไปขั้นต่อไป
+Transcript:
+[เภสัชกร: "สวัสดีครับคุณสมหญิง มีอะไรให้ช่วยครับ"
+ผู้ป่วย: "สวัสดีค่ะคุณเภสัช คือดิฉันไอแห้งๆ มาหลายวันแล้วค่ะ โดยเฉพาะตอนกลางคืนจะไอหนักมาก"
+เภสัชกร: "เริ่มเป็นมานานแค่ไหนแล้วครับ แล้วได้ยาอะไรใหม่ไปช่วงนี้ไหมครับ"
+ผู้ป่วย: "ประมาณ 2 อาทิตย์ค่ะ เพิ่งได้ยาความดันตัวใหม่ที่คุณหมอให้มา ชื่ออะไรนะ... อ๋อ Enalapril ค่ะ"
+เภสัชกร: "โอเคครับ อาการไอแห้งๆ เป็นผลข้างเคียงที่พบได้ของยาตัวนี้นะครับ ไม่ต้องกังวล เดี๋ยวผมจะทำเรื่องส่งต่อให้คุณหมอพิจารณาปรับยาให้ แต่ระหว่างนี้ลองจิบน้ำบ่อยๆ อาจจะช่วยบรรเทาอาการได้บ้างนะครับ"
+ผู้ป่วย: "ได้ค่ะ ขอบคุณมากค่ะ"]
+ขั้นตอนการทำงาน:
+1. **(ขั้นที่ 1)** สรุปข้อมูลในส่วน Subjective (S) จากสิ่งที่ผู้ป่วยเล่า แล้วนำเสนอ จากนั้น **รอการยืนยัน**
+2. **(ขั้นที่ 2)** สรุปข้อมูลในส่วน Objective (O) จากข้อมูลยาและข้อมูลอื่นๆ ที่มี แล้วนำเสนอ จากนั้น **รอการยืนยัน**
+3. **(ขั้นที่ 3)** ประเมินปัญหาในส่วน Assessment (A) แล้วนำเสนอ จากนั้น **รอการยืนยัน**
+4. **(ขั้นที่ 4)** สรุปแผนการจัดการในส่วน Plan (P) แล้วนำเสนอเป็นขั้นตอนสุดท้าย`
+    },
+    {
+        quadrant: 'Assistant',
+        title: 'ช่วยบริหารจัดการคลังยา',
+        kpi: 'เวลาที่ประหยัด, Error rate, Out-of-stock rate, Turnaround time',
+        role: 'นักวิเคราะห์ข้อมูลคลังยาและผู้เชี่ยวชาญด้านการพยากรณ์',
+        objective: 'เพื่อวิเคราะห์ข้อมูลการใช้ยาในอดีต, ข้อมูลตามฤดูกาล, และแนวโน้มโรคระบาด เพื่อพยากรณ์ปริมาณการใช้ยาที่สำคัญ (เช่น ยาแก้แพ้, ยาแก้ไอ) สำหรับไตรมาสถัดไป',
+        scenario: 'เภสัชกรต้องการวางแผนการสั่งซื้อยาแก้แพ้ Loratadine สำหรับช่วงไตรมาสที่ 4 (ต.ค.-ธ.ค.) ซึ่งเป็นช่วงที่อากาศเปลี่ยนแปลงและอาจมีปัญหาฝุ่น PM2.5',
+        expectedSolution: 'รายงานสรุปที่ประกอบด้วย: 1) กราฟแสดงแนวโน้มการใช้ยา Loratadine 3 ปีย้อนหลัง, 2) ตัวเลขพยากรณ์ปริมาณการใช้สำหรับ ต.ค., พ.ย., ธ.ค., 3) ปัจจัยที่นำมาพิจารณา (เช่น ข้อมูลย้อนหลัง, พยากรณ์อากาศ, ข้อมูล PM2.5), 4) ระดับสต็อกที่ควรสำรอง (Safety Stock) ที่คำนวณจากความผันผวนของข้อมูล',
+        steps: `
+1. รวบรวมข้อมูลการเบิกจ่ายยา Loratadine รายเดือนย้อนหลัง 3 ปี
+2. รวบรวมข้อมูลปัจจัยภายนอก เช่น ดัชนี PM2.5 ในพื้นที่, ข้อมูลกรมอุตุฯ
+3. วิเคราะห์ความสัมพันธ์ระหว่างการใช้ยากับปัจจัยภายนอก
+4. ใช้โมเดลทางสถิติ (เช่น Time Series Analysis) เพื่อพยากรณ์ความต้องการ
+5. คำนวณ Safety Stock และ Reorder Point
+6. สรุปผลเป็นรายงานที่เข้าใจง่ายสำหรับเภสัชกร`,
+        promptText: `คุณคือนักวิเคราะห์ข้อมูลคลังยา AI
+ข้อมูลที่มี:
+- ไฟล์ CSV ยอดการใช้ยา [Loratadine 10 mg] รายเดือนย้อนหลัง [3 ปี]
+- ไฟล์ CSV ดัชนีค่าฝุ่น [PM2.5] เฉลี่ยรายเดือนในพื้นที่ย้อนหลัง [3 ปี]
+- Lead time ในการสั่งซื้อยา: [15 วัน]
+- Service level ที่ต้องการ: [95%]
+สิ่งที่คุณต้องทำ: จงวิเคราะห์ข้อมูลและสร้างรายงานสรุป โดยนำเสนอผลลัพธ์ทีละขั้นตอน (Step-by-step) และ **รอการยืนยันจากผู้ใช้** ก่อนไปขั้นต่อไป
+1. **(ขั้นที่ 1)** วิเคราะห์และแสดงแนวโน้มการใช้ยาในช่วง [3 ปี] ที่ผ่านมา แล้วนำเสนอ จากนั้น **รอการยืนยัน**
+2. **(ขั้นที่ 2)** พยากรณ์ปริมาณความต้องการยาสำหรับ [เดือน ตุลาคม, พฤศจิกายน และ ธันวาคม] ที่จะถึงนี้ แล้วนำเสนอ จากนั้น **รอการยืนยัน**
+3. **(ขั้นที่ 3)** คำนวณและนำเสนอระดับสต็อกสำรอง (Safety Stock) และจุดสั่งซื้อใหม่ (Reorder Point) ที่เหมาะสม
+4. **(ขั้นที่ 4)** สรุปผลทั้งหมดในรูปแบบรายงานสั้นๆ พร้อมตารางและตัวเลขที่ชัดเจนสำหรับเภสัชกรคลัง`
+    },
+    {
+        quadrant: 'Assistant',
+        title: 'สรุปและเปรียบเทียบแนวทางการรักษา',
+        kpi: 'เวลาที่ประหยัด, ความถูกต้องของข้อมูล',
+        role: 'ผู้เชี่ยวชาญด้านข้อมูลยาและการแพทย์เชิงประจักษ์ (Evidence-Based Medicine)',
+        objective: 'เพื่อสรุปและเปรียบเทียบแนวทางการรักษา (Clinical Practice Guidelines) ล่าสุดจาก 2 แหล่ง (เช่น สมาคมโรคหัวใจอเมริกา AHA vs ยุโรป ESC) ในหัวข้อที่กำหนด',
+        scenario: 'เภสัชกรต้องการทราบความแตกต่างสำคัญของ Guideline ปี 2023 ในการรักษาภาวะไขมันในเลือดผิดปกติระหว่าง AHA และ ESC เพื่อเตรียมข้อมูลสำหรับทีมแพทย์',
+        expectedSolution: 'ตารางเปรียบเทียบที่ชัดเจนในประเด็นสำคัญ เช่น เป้าหมายระดับ LDL-C ในกลุ่มผู้ป่วยความเสี่ยงต่างๆ, ยา first-line และ second-line ที่แนะนำ, และข้อแนะนำพิเศษอื่นๆ พร้อมอ้างอิงแหล่งข้อมูล',
+        steps: `
+1. เข้าถึงและประมวลผลเอกสาร Guideline ทั้ง 2 ฉบับ (สมมติว่าป้อนข้อมูลเข้า RAG)
+2. ระบุหัวข้อหลักที่ต้องเปรียบเทียบ (เช่น Target LDL, Statin Intensity, Non-statin therapy)
+3. ดึงข้อมูลที่เกี่ยวข้องจากเอกสารทั้งสอง
+4. สร้างตารางเปรียบเทียบแบบ side-by-side
+5. สรุปความแตกต่างที่สำคัญที่สุด (Key Differences) เป็น bullet point
+6. ระบุแหล่งอ้างอิงให้ชัดเจน`,
+        promptText: `คุณคือผู้เชี่ยวชาญด้านข้อมูลยาและการแพทย์เชิงประจักษ์
+เอกสารอ้างอิง:
+1. [2023 AHA Guideline for the Management of Hyperlipidemia]
+2. [2023 ESC Guideline for the Management of Dyslipidaemias]
+สิ่งที่คุณต้องทำ: จงดำเนินการตามลำดับขั้นตอนต่อไปนี้ (Step-by-step) และ **รอการยืนยันจากผู้ใช้** ก่อนไปขั้นต่อไป
+1. **(ขั้นที่ 1)** สร้างและนำเสนอตารางเปรียบเทียบแนวทางการรักษา [ภาวะไขมันในเลือดผิดปกติ] ระหว่าง [AHA] และ [ESC] ปี [2023] ในประเด็นต่อไปนี้:
+- เป้าหมายของระดับ LDL-C ในผู้ป่วยกลุ่มเสี่ยงสูงมาก (Very High-Risk)
+- นิยามของ Statin-Associated Muscle Symptoms (SAMS)
+- บทบาทของ [Bempedoic acid] และ [Inclisiran]
+- คำแนะนำการใช้ใน [ผู้ป่วยสูงอายุ (>75 ปี)]
+จากนั้น **รอการยืนยัน**
+2. **(ขั้นที่ 2)** เมื่อได้รับการยืนยันแล้ว ให้สรุป "ความแตกต่างที่สำคัญที่สุดที่เภสัชกรควรรู้" จำนวน [3] ข้อ`
+    }
+];
+
+const quadrantData = {
+    Companion: {
+        title: '🤝 Companion (เพื่อนคู่คิด)',
+        kpi: 'Engagement, CSAT, อัตราการส่งต่อที่เหมาะสม',
+        color: 'emerald'
+    },
+    Coach: {
+        title: '🎯 Coach (โค้ช)',
+        kpi: 'Adherence, time-in-range, drop-out',
+        color: 'sky'
+    },
+    Connector: {
+        title: '🔗 Connector (ผู้เชื่อมต่อ)',
+        kpi: 'Time-to-care, no-show, % การส่งต่อสำเร็จ',
+        color: 'amber'
+    },
+    Assistant: {
+        title: '⚙️ Assistant (ผู้ช่วย)',
+        kpi: 'เวลาที่ประหยัด, error rate, turnaround time',
+        color: 'violet'
+    }
+};
+
+function renderPrompts(quadrant) {
+    const container = document.getElementById('prompt-container');
+    const titleEl = document.getElementById('prompt-title');
+    const kpiTextEl = document.getElementById('kpi-text');
+    
+    if (!container || !titleEl || !kpiTextEl) {
+        console.error("Core component not found. Aborting render.");
+        return;
+    }
+    
+    container.innerHTML = '';
+    
+    const { title, kpi, color } = quadrantData[quadrant];
+
+    if (titleEl) {
+        titleEl.textContent = title;
+        titleEl.className = `text-2xl font-bold mb-4 text-${color}-800`;
+    }
+    
+    if (kpiTextEl) {
+        kpiTextEl.textContent = kpi;
+    }
+
+    const filteredPrompts = promptsData.filter(p => p.quadrant === quadrant);
+
+    if (filteredPrompts.length === 0) {
+        const noPromptCard = `
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-gray-300">
+                <p class="text-gray-600">ยังไม่มีตัวอย่าง Prompt สำหรับ Quadrant นี้</p>
+            </div>
+        `;
+        container.innerHTML = noPromptCard;
+        return;
+    }
+
+    filteredPrompts.forEach((prompt, index) => {
+        const card = document.createElement('div');
+        card.className = `prompt-card bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-xl border-l-4 border-${color}-400`;
+        card.innerHTML = `
+            <div class="p-6">
+                <h3 class="font-bold text-lg text-gray-800 mb-3">${prompt.title}</h3>
+                <div class="space-y-4 text-sm">
+                    <p><strong class="font-semibold text-${color}-700">Role:</strong> ${prompt.role}</p>
+                    <p><strong class="font-semibold text-${color}-700">Objective:</strong> ${prompt.objective}</p>
+                    <p><strong class="font-semibold text-${color}-700">Scenario:</strong> ${prompt.scenario}</p>
+                    <p><strong class="font-semibold text-${color}-700">Expected Solution:</strong> ${prompt.expectedSolution}</p>
+                    <div>
+                        <p><strong class="font-semibold text-${color}-700">Steps:</strong></p>
+                        <div class="pl-4 prose prose-sm max-w-none text-gray-600">
+                           <pre class="bg-transparent p-0 font-sans whitespace-pre-wrap">${prompt.steps.trim()}</pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 bg-gray-50 rounded-lg p-4">
+                    <p class="font-semibold text-gray-700 mb-2">Complete Prompt:</p>
+                    <code class="block text-sm text-gray-800 bg-gray-100 p-3 rounded-md">${prompt.promptText.trim()}</code>
+                    <button class="copy-btn mt-3 w-full text-center px-4 py-2 bg-${color}-500 text-white rounded-md hover:bg-${color}-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-${color}-500 transition-colors text-sm font-semibold" data-prompt="${encodeURIComponent(prompt.promptText.trim())}">
+                        คัดลอก Prompt
+                    </button>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+
+    document.querySelectorAll('.copy-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const clickedButton = e.currentTarget;
+            const promptText = decodeURIComponent(clickedButton.getAttribute('data-prompt'));
+            
+            const textArea = document.createElement("textarea");
+            textArea.value = promptText;
+            textArea.style.position = "fixed"; 
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if(successful) {
+                    const originalText = clickedButton.textContent;
+                    clickedButton.textContent = 'คัดลอกแล้ว!';
+                    setTimeout(() => {
+                        if (document.body.contains(clickedButton)) {
+                           clickedButton.textContent = originalText;
+                        }
+                    }, 2000);
+                }
+            } catch (err) {
+                console.error('Unable to copy', err);
+            }
+
+            document.body.removeChild(textArea);
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const quadrantCards = document.querySelectorAll('.quadrant-card');
+    
+    quadrantCards.forEach(card => {
+        card.addEventListener('click', () => {
+            quadrantCards.forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            const selectedQuadrant = card.getAttribute('data-quadrant');
+            renderPrompts(selectedQuadrant);
+        });
+    });
+
+    // Initial render
+    renderPrompts('Companion');
+});
+</script>
+</body>
+</html>
+
